@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Jitendra BattleRoyale</title>
+    <style>
+        body { margin: 0; background: #228B22; overflow: hidden; }
+        canvas { display: block; }
+        #ui { position: absolute; top: 10px; left: 10px; color: white; font-family: Arial; font-size: 24px; }
+    </style>
+</head>
+<body>
+    <canvas id="game"></canvas>
+    <div id="ui">
+        <div>Kills: <span id="kills">0</span></div>
+        <div>Time: <span id="time">300</span>s</div>
+    </div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800; canvas.height = 600;
+
+        // Game State
+        let kills = 0, time = 300;
+        let player = { x: 400, y: 300, angle: 0, speed: 3 };
+        let bullets = [];
+        let enemies = [];
+
+        // Input
+        let keys = {}, mouse = { x: 0, y: 0, down: false };
+        document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+        document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+        canvas.addEventListener('mousemove', e => {
+            mouse.x = e.clientX - canvas.offsetLeft;
+            mouse.y = e.clientY - canvas.offsetTop;
+        });
+        canvas.addEventListener('mousedown', () => mouse.down = true);
+        canvas.addEventListener('mouseup', () => mouse.down = false);
+
+        // Game Loop
+        function update() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Grass
+            ctx.fillStyle = '#228B22'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Player Movement
+            if (keys['w'] || keys['arrowup']) player.y -= player.speed;
+            if (keys['s'] || keys['arrowdown']) player.y += player.speed;
+            if (keys['a'] || keys['arrowleft']) player.x -= player.speed;
+            if (keys['d'] || keys['arrowright']) player.x += player.speed;
+            
+            // Mouse Aim
+            player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            
+            // Shoot
+            if (mouse.down) {
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * 20,
+                    y: player.y + Math.sin(player.angle) * 20,
+                    vx: Math.cos(player.angle) * 10,
+                    vy: Math.sin(player.angle) * 10
+                });
+            }
+            
+            // Update Bullets
+            bullets = bullets.filter(b => {
+                b.x += b.vx; b.y += b.vy;
+                ctx.fillStyle = 'red'; ctx.fillRect(b.x-2, b.y-2, 4, 4);
+                return b.x > -50 && b.x < 850 && b.y > -50 && b.y < 650;
+            });
+            
+            // Draw Player
+            ctx.save(); ctx.translate(player.x, player.y);
+            ctx.rotate(player.angle);
+            ctx.fillStyle = 'blue'; ctx.fillRect(-8, -8, 16, 16);
+            ctx.fillStyle = 'orange'; ctx.fillRect(10, -3, 20, 6); // Gun
+            ctx.restore();
+            
+            // Enemies
+            if (Math.random() < 0.02) {
+                enemies.push({ x: Math.random()*800, y: Math.random()*600, alive: true });
+            }
+            enemies.forEach((e, i) => {
+                if (e.alive) {
+                    ctx.fillStyle = 'red'; ctx.fillRect(e.x-10, e.y-10, 20, 20);
+                    // Bullet collision
+                    bullets.forEach((b, j) => {
+                        if (Math.hypot(b.x - e.x, b.y - e.y) < 15) {
+                            e.alive = false;
+                            kills++;
+                            document.getElementById('kills').textContent = kills;
+                            bullets.splice(j, 1);
+                        }
+                    });
+                }
+            });
+            
+            // Timer
+            time -= 1/60;
+            document.getElementById('time').textContent = Math.ceil(time);
+            if (time < 0) { alert('GAME OVER! Kills: ' + kills); time = 300; kills = 0; }
+            
+            requestAnimationFrame(update);
+        }
+        update();
+    </script>
+</body>
+</html>
